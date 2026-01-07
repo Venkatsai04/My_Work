@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Primary Meta Tags -->
+    <title>VENKAT SAI | Digital Artist & Dev</title>
+    <meta name="title" content="VENKAT SAI | Digital Artist & Dev">
+    <meta name="description" content="Portfolio of Venkat Sai Utharadhi, a Digital Artist & Developer constructing immersive 3D universes and high-performance web experiences.">
+    <meta name="keywords" content="Venkat Sai, Creative Developer, WebGL, Three.js, Portfolio, Digital Architect, Frontend Developer, 3D Web">
+    <meta name="author" content="Venkat Sai Utharadhi">
+    <meta name="theme-color" content="#000000">
+
+  
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ff2a2a'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3C/svg%3E">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        /* CORE SETUP */
+        @import url('https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Space+Grotesk:wght@300;400;700&display=swap');
+
+        :root {
+            --bg: #000000;
+            --text: #e1e1e1;
+            --accent: #ff2a2a;
+            /* Back to Electric Red/Orange */
+        }
+
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Space Grotesk', sans-serif;
+            overflow: hidden;
+        }
+
+        /* TEXTURES */
+        .noise-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+            opacity: 0.06;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* TYPOGRAPHY */
+        .font-display {
+            font-family: 'Big Shoulders Display', sans-serif;
+            text-transform: uppercase;
+        }
+
+        .font-serif {
+            font-family: 'Cormorant Garamond', serif;
+        }
+
+        .hero-title {
+            font-family: 'Big Shoulders Display', sans-serif;
+            font-size: clamp(3.5rem, 14vw, 16rem);
+            font-weight: 900;
+            line-height: 0.8;
+            text-align: center;
+            mix-blend-mode: exclusion;
+            opacity: 0;
+            transform: scale(0.9);
+            transition: opacity 0.8s ease, transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+            text-transform: uppercase;
+            letter-spacing: -0.02em;
+        }
+
+        .hero-subtitle {
+            font-family: 'Cormorant Garamond', serif;
+            font-style: italic;
+            font-size: clamp(1rem, 2vw, 1.5rem);
+            letter-spacing: 0.05em;
+            margin-top: 1.5rem;
+            text-align: center;
+            color: var(--accent);
+            opacity: 0;
+            font-weight: 300;
+        }
+
+        .section-title {
+            font-family: 'Big Shoulders Display', sans-serif;
+            font-size: clamp(2.5rem, 10vw, 8rem);
+            font-weight: 800;
+            line-height: 0.9;
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+        }
+
+        .section-text {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(1rem, 1.5vw, 1.4rem);
+            line-height: 1.5;
+            color: #ccc;
+        }
+
+        /* CREATIVE LOADER */
+        #loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.8s cubic-bezier(0.7, 0, 0.3, 1);
+        }
+
+        .loader-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .loader-count {
+            font-family: 'Big Shoulders Display', sans-serif;
+            font-size: 8rem;
+            font-weight: 900;
+            color: var(--text);
+            line-height: 1;
+        }
+
+        .loader-bar-bg {
+            width: 200px;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+
+        .loader-bar-fill {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 0%;
+            background: var(--accent);
+            transition: width 0.1s linear;
+        }
+
+        .loader-text {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.7rem;
+            letter-spacing: 0.2em;
+            color: #666;
+            margin-top: 0.5rem;
+            text-transform: uppercase;
+        }
+
+        /* NAVIGATION OVERLAYS */
+        .nav-corner {
+            position: fixed;
+            padding: 2.5rem;
+            z-index: 101;
+            pointer-events: auto;
+            mix-blend-mode: difference;
+        }
+
+        .top-left {
+            top: 0;
+            left: 0;
+        }
+
+        .top-right {
+            top: 0;
+            right: 0;
+            text-align: right;
+        }
+
+        .bottom-left {
+            bottom: 0;
+            left: 0;
+        }
+
+        .bottom-right {
+            bottom: 0;
+            right: 0;
+            text-align: right;
+        }
+
+        .nav-link {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.8rem;
+            letter-spacing: 0.1em;
+            display: block;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+            transition: color 0.3s;
+            text-transform: uppercase;
+            opacity: 0.7;
+        }
+
+        .nav-link:hover {
+            color: var(--accent);
+            opacity: 1;
+        }
+
+        /* MOBILE NAV */
+        @media (max-width: 768px) {
+            .nav-corner {
+                padding: 1.5rem;
+            }
+
+            .top-right {
+                top: auto;
+                bottom: 0;
+                right: 0;
+                text-align: right;
+            }
+
+            .bottom-right {
+                display: none;
+            }
+
+            .bottom-left {
+                display: none;
+            }
+
+            .hero-title {
+                line-height: 0.9;
+            }
+
+            .content-inner {
+                padding: 1.5rem;
+                width: 95%;
+            }
+        }
+
+        /* CANVAS */
+        #webgl-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* CONTENT LAYERS */
+        .content-section {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+            padding: 1rem;
+        }
+
+        .content-inner {
+            background: transparent;
+            padding: 0;
+            border: none;
+            max-width: 900px;
+            width: 90%;
+            pointer-events: auto;
+            transform: translateY(30px);
+            transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            text-shadow: 0 4px 30px rgba(0, 0, 0, 0.8);
+        }
+
+        @media (max-width: 768px) {
+            .content-inner {
+                background: radial-gradient(circle, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0) 70%);
+                padding: 1rem;
+            }
+        }
+
+        /* SCROLL PROMPT */
+        .scroll-prompt-container {
+            position: fixed;
+            bottom: 3rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            z-index: 15;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+
+        .scroll-text {
+            font-family: 'Big Shoulders Display', sans-serif;
+            font-size: 1.2rem;
+            letter-spacing: 0.1em;
+            font-weight: 700;
+            color: var(--text);
+            text-transform: uppercase;
+        }
+
+        .scroll-arrow {
+            width: 20px;
+            height: 20px;
+            border-right: 2px solid var(--accent);
+            border-bottom: 2px solid var(--accent);
+            transform: rotate(45deg);
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            20%,
+            50%,
+            80%,
+            100% {
+                transform: translateY(0) rotate(45deg);
+            }
+
+            40% {
+                transform: translateY(-10px) rotate(45deg);
+            }
+
+            60% {
+                transform: translateY(-5px) rotate(45deg);
+            }
+        }
+
+        /* ACCENT LINE */
+        .accent-line {
+            width: 2px;
+            height: 40px;
+            background: var(--accent);
+            margin: 1.5rem auto;
+        }
+
+        /* PROGRESS LINE */
+        #progress-line {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            height: 4px;
+            background: var(--accent);
+            width: 0%;
+            z-index: 60;
+            transition: width 0.1s linear;
+        }
+
+        /* CONTACT LINK STYLES */
+        .contact-link {
+            position: relative;
+            display: inline-block;
+            transition: color 0.3s ease;
+        }
+
+        .contact-link::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: -5px;
+            width: 0;
+            height: 2px;
+            background: var(--accent);
+            transition: width 0.3s ease;
+        }
+
+        .contact-link:hover::after {
+            width: 100%;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- NOISE OVERLAY -->
+    <div class="noise-overlay"></div>
+
+    <!-- PROGRESS LINE -->
+    <div id="progress-line"></div>
+
+    <!-- LOADER -->
+    <div id="loader">
+        <div class="loader-content">
+            <div class="loader-count" id="loader-count">000</div>
+            <div class="loader-bar-bg">
+                <div class="loader-bar-fill" id="loader-fill"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- UI OVERLAYS -->
+    <div class="nav-corner top-left">
+        <div class="font-display font-black text-2xl tracking-tight leading-none">VENKAT SAI</div>
+        <div class="font-serif italic text-sm text-gray-400 mt-1">Digital Artist & Dev</div>
+    </div>
+
+    <div class="nav-corner top-right">
+        <a class="nav-link" onclick="scrollToSection(0)">Index</a>
+        <a class="nav-link" onclick="scrollToSection(2200)">Philosophy</a>
+        <a class="nav-link" onclick="scrollToSection(4200)">Contact</a>
+    </div>
+
+    <div class="nav-corner bottom-left font-mono text-[10px] opacity-40" id="coordinates">
+        X: 00.00 | Y: 00.00
+    </div>
+
+    <!-- HERO SECTION -->
+    <div id="hero-section" class="content-section" style="opacity: 1; pointer-events: none;">
+        <h1 class="hero-title">
+            DIGITAL<br>
+            <span style="color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,0.8);">ARCHITECT</span>
+        </h1>
+        <!-- <div class="hero-subtitle">Venkat Sai Utharadhi &mdash; Visual Engineer</div> -->
+
+        <div class="scroll-prompt-container">
+            <div class="scroll-text">Scroll to Dive</div>
+            <div class="scroll-arrow"></div>
+        </div>
+    </div>
+
+    <!-- INFO SECTION -->
+    <div id="info-section" class="content-section">
+        <div class="content-inner text-center">
+            <div class="font-mono text-xs text-red-500 tracking-widest mb-2 md:mb-4">THE MANIFESTO</div>
+            <h2 class="section-title leading-[0.85]">Beyond<br><span
+                    class="font-serif italic font-light lowercase text-white block mt-1 text-4xl md:text-7xl">the event
+                    horizon</span></h2>
+            <div class="accent-line my-4 md:my-6"></div>
+            <p class="section-text mb-6 md:mb-8 max-w-2xl mx-auto leading-relaxed opacity-90 px-4">
+                I don’t just design screens —
+                I shape presence, direction, and first impressions for brands that want to be taken seriously.
+
+                I work at the intersection of design, technology, and strategy, helping early-stage startups and modern
+                brands turn ideas into experiences that feel intentional, confident, and alive.
+            </p>
+            <div
+                class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 text-xs font-mono text-center border-t border-gray-800 pt-6 mt-0 w-full max-w-2xl mx-auto">
+                <div class="flex flex-col items-center">
+                    <span
+                        class="text-red-500 block mb-2 md:mb-3 tracking-[0.2em] font-bold border-b border-red-500/20 pb-1">EXPERTISE</span>
+                    <ul class="space-y-1 opacity-70 tracking-wide uppercase">
+                        <li>React + Tailwind + WebGL / Three.js</li>
+                        <li>Creative Development</li>
+                        <li>Art Direction</li>
+                        <li>Interactive Design</li>
+                    </ul>
+                </div>
+                <div class="flex flex-col items-center">
+                    <span
+                        class="text-red-500 block mb-2 md:mb-3 tracking-[0.2em] font-bold border-b border-red-500/20 pb-1">SELECTED
+                        CLIENTS</span>
+                    <ul class="space-y-1 opacity-70 tracking-wide uppercase">
+                        <li>Startups</li>
+                        <li>Luxury Fashion</li>
+                        <li>Architecture</li>
+                        <li>AI Platforms</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTACT SECTION -->
+    <div id="contact-section" class="content-section">
+        <div class="text-center w-full max-w-5xl mx-auto px-4">
+            <div class="hero-subtitle mb-2 text-2xl text-white">Project in mind?</div>
+
+            <h2 class="hero-title" style="font-size: clamp(2.5rem, 8vw, 7rem); margin-bottom: 1rem; transform: none;">
+                <a href="mailto:hello@venkatsai.com"
+                    class="contact-link hover:text-red-500 transition-colors duration-300">START PROJECT</a>
+            </h2>
+
+            <p class="font-display text-xl md:text-3xl tracking-widest mb-10">
+                <a href="tel:+919705772881" class="hover:text-red-500 transition-colors">+91 970 577 2881</a>
+            </p>
+
+            <div class="flex flex-wrap justify-center items-center gap-8 md:gap-16 border-t border-gray-800 pt-10">
+                <a href="https://github.com/venkatsai04" target="_blank"
+                    class="group flex items-center gap-2 font-display text-lg tracking-widest hover:text-red-500 transition-colors">
+                    <span
+                        class="w-1.5 h-1.5 bg-red-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></span>
+                    GITHUB
+                </a>
+                <a href="https://www.linkedin.com/in/vsk434/" target="_blank"
+                    class="group flex items-center gap-2 font-display text-lg tracking-widest hover:text-red-500 transition-colors">
+                    <span
+                        class="w-1.5 h-1.5 bg-red-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></span>
+                    LINKEDIN
+                </a>
+                <a href="mailto:saik87630@gmail.com"
+                    class="group flex items-center gap-2 font-display text-lg tracking-widest hover:text-red-500 transition-colors">
+                    <span
+                        class="w-1.5 h-1.5 bg-red-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></span>
+                    EMAIL
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3D CANVAS -->
+    <div id="webgl-container"></div>
+
+    <script>
+        // --- CONFIGURATION ---
+        const IMAGES =
+            [
+                "1.png",
+                "2.png",
+                "3.png",
+                "4.png",
+                "5.png",
+                "6.png",
+                "7.png",
+                "8.png",
+                "9.png",
+                "10.png",
+                "11.png",
+                "12.png",
+                "13.png"
+            ]
+
+
+
+        // --- SETUP THREE.JS ---
+        const container = document.getElementById('webgl-container');
+        const scene = new THREE.Scene();
+        // Fog blends into the background color
+        scene.fog = new THREE.FogExp2(0x000000, 0.003);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.appendChild(renderer.domElement);
+
+        // --- UNIVERSE GROUP ---
+        // We rotate this group to create the wormhole spin effect
+        const universeGroup = new THREE.Group();
+        scene.add(universeGroup);
+
+        // --- 1. PORTFOLIO IMAGES ---
+        const textureLoader = new THREE.TextureLoader();
+        const geometry = new THREE.PlaneGeometry(1.5, 1.0);
+        const imageMeshes = [];
+        const isMobile = window.innerWidth < 768;
+
+        // UPDATED: Reduced spread values to bring images "nearer" to the center
+        const SPREAD_X = isMobile ? 8 : 22;
+        const SPREAD_Y = isMobile ? 12 : 14;
+        const SPREAD_Z = 100;
+
+        IMAGES.forEach((url, i) => {
+            textureLoader.load(url, (texture) => {
+                const mat = new THREE.MeshBasicMaterial({
+                    map: texture,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.9
+                });
+                const mesh = new THREE.Mesh(geometry, mat);
+
+                let randX = (Math.random() - 0.5) * SPREAD_X;
+                // Reduced the center gap slightly so they aren't too far apart
+                if (!isMobile && Math.abs(randX) < 3) randX = randX < 0 ? randX - 3 : randX + 3;
+
+                mesh.position.x = randX;
+                mesh.position.y = (Math.random() - 0.5) * SPREAD_Y;
+                mesh.position.z = - (Math.random() * SPREAD_Z) + 5;
+                mesh.rotation.z = (Math.random() - 0.5) * 0.2;
+                // mesh.lookAt(0,0, -200); // Removed lookAt to keep images facing screen
+
+                const scale = 1.5 + Math.random() * 2.5;
+                mesh.scale.set(scale, scale, 1);
+
+                universeGroup.add(mesh);
+                imageMeshes.push({
+                    mesh: mesh,
+                    basePos: mesh.position.clone(),
+                    randomOffset: Math.random() * 100
+                });
+            });
+        });
+
+        // --- 2. STARDUST PARTICLES ---
+        const particlesGeometry = new THREE.BufferGeometry();
+        const particlesCount = 4000;
+        const posArray = new Float32Array(particlesCount * 3);
+
+        for (let i = 0; i < particlesCount * 3; i++) {
+            // Wider Z range for seamless fly-through
+            posArray[i] = (Math.random() - 0.5) * 400;
+            posArray[i + 1] = (Math.random() - 0.5) * 400;
+            posArray[i + 2] = (Math.random() - 0.5) * 800; // Deep Z
+        }
+
+        particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        const particlesMaterial = new THREE.PointsMaterial({
+            size: 0.05,
+            color: 0xffffff,
+            transparent: true,
+            opacity: 0.6
+        });
+        const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+        scene.add(particlesMesh);
+
+        // --- LIGHTING ---
+        const ambientLight = new THREE.AmbientLight(0x404040, 2);
+        scene.add(ambientLight);
+
+
+        // --- ANIMATION VARIABLES ---
+        let scrollY = 0;
+        let targetScrollY = 0;
+        let mouseX = 0;
+        let mouseY = 0;
+        let targetMouseX = 0;
+        let targetMouseY = 0;
+        const totalScrollHeight = 4500;
+
+        // --- EVENT LISTENERS ---
+        window.scrollToSection = (val) => { targetScrollY = val; };
+
+        window.addEventListener('mousemove', (e) => {
+            targetMouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+            targetMouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+
+            const coords = document.getElementById('coordinates');
+            if (coords && window.innerWidth > 768) {
+                coords.innerHTML = `X: ${targetMouseX.toFixed(2)} | Y: ${targetMouseY.toFixed(2)}`;
+            }
+        });
+
+        window.addEventListener('wheel', (e) => {
+            targetScrollY += e.deltaY * 0.3;
+            if (targetScrollY < 0) targetScrollY = 0;
+            if (targetScrollY > totalScrollHeight) targetScrollY = totalScrollHeight;
+        });
+
+        let touchStart = 0;
+        window.addEventListener('touchstart', e => touchStart = e.touches[0].clientY);
+        window.addEventListener('touchmove', e => {
+            const delta = touchStart - e.touches[0].clientY;
+            targetScrollY += delta * 0.5;
+            touchStart = e.touches[0].clientY;
+            if (targetScrollY < 0) targetScrollY = 0;
+            if (targetScrollY > totalScrollHeight) targetScrollY = totalScrollHeight;
+        });
+
+
+        // --- ANIMATION LOOP ---
+        const clock = new THREE.Clock();
+
+        const heroSection = document.getElementById('hero-section');
+        const infoSection = document.getElementById('info-section');
+        const contactSection = document.getElementById('contact-section');
+        const scrollPrompt = document.querySelector('.scroll-prompt-container');
+        const progressLine = document.getElementById('progress-line');
+
+        const animate = () => {
+            const elapsedTime = clock.getElapsedTime();
+
+            // Smooth Scroll
+            scrollY += (targetScrollY - scrollY) * 0.06;
+
+            // Update Progress Line
+            const pct = Math.min(100, (scrollY / 4500) * 100);
+            progressLine.style.width = `${pct}%`;
+
+            // Smooth Mouse
+            mouseX += (targetMouseX - mouseX) * 0.05;
+            mouseY += (targetMouseY - mouseY) * 0.05;
+
+            // 1. CAMERA MOVEMENT (Entering the Void)
+            camera.position.z = 10 - (scrollY * 0.035);
+
+            // 2. WORMHOLE ROTATION
+            universeGroup.rotation.z = scrollY * 0.001;
+
+            // Counter-rotate camera slightly
+            camera.rotation.z = -scrollY * 0.0002;
+
+            // Parallax Tilt
+            camera.rotation.x = mouseY * 0.05;
+            camera.rotation.y = -mouseX * 0.05;
+
+            // 3. OBJECT ANIMATIONS
+            imageMeshes.forEach((item, i) => {
+                item.mesh.position.y = item.basePos.y + Math.sin(elapsedTime * 0.5 + item.randomOffset) * 0.4;
+            });
+
+            // Particles logic - STATIC in world, but infinite feel
+            // We just rotate them slightly, no Z clamping so camera flies past them
+            particlesMesh.rotation.z = -elapsedTime * 0.02;
+
+            // --- CONTENT VISIBILITY ---
+            const heroOpacity = Math.max(0, 1 - (scrollY * 0.003));
+            heroSection.style.opacity = heroOpacity;
+            heroSection.style.transform = `scale(${1 + scrollY * 0.0002})`;
+
+            if (scrollPrompt) scrollPrompt.style.opacity = Math.max(0, 1 - (scrollY * 0.01));
+
+            let infoOpacity = 0;
+            if (scrollY > 1500 && scrollY < 4000) {
+                if (scrollY < 2200) infoOpacity = (scrollY - 1500) / 700;
+                else infoOpacity = 1 - (scrollY - 3000) / 1000;
+            }
+            infoSection.style.opacity = Math.max(0, Math.min(1, infoOpacity));
+            infoSection.style.pointerEvents = infoOpacity > 0.5 ? 'auto' : 'none';
+
+            let contactOpacity = 0;
+            if (scrollY > 3500) {
+                contactOpacity = (scrollY - 3500) / 700;
+            }
+            contactSection.style.opacity = Math.max(0, Math.min(1, contactOpacity));
+            contactSection.style.pointerEvents = contactOpacity > 0.5 ? 'auto' : 'none';
+
+            renderer.render(scene, camera);
+            requestAnimationFrame(animate);
+        };
+
+        // --- INIT ---
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        window.onload = () => {
+            const loader = document.getElementById('loader');
+            const countEl = document.getElementById('loader-count');
+            const fillEl = document.getElementById('loader-fill');
+            const prompt = document.querySelector('.scroll-prompt-container');
+
+            let loadPct = 0;
+            const interval = setInterval(() => {
+                loadPct += Math.floor(Math.random() * 5) + 1;
+                if (loadPct > 100) loadPct = 100;
+
+                countEl.innerText = loadPct.toString().padStart(3, '0');
+                fillEl.style.width = `${loadPct}%`;
+
+                if (loadPct === 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        loader.style.transform = 'translateY(-100%)';
+                        setTimeout(() => {
+                            document.querySelector('.hero-title').style.opacity = 1;
+                            document.querySelector('.hero-title').style.transform = 'scale(1)';
+                            document.querySelector('.hero-subtitle').style.opacity = 1;
+                            if (prompt) prompt.style.opacity = 1;
+                        }, 500);
+                        animate();
+                    }, 500);
+                }
+            }, 30);
+        };
+
+    </script>
+</body>
+
+</html>
